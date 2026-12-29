@@ -76,6 +76,8 @@ if has_config("with_ipopt") and not is_plat("windows") then
     -- 包自检的 ldflags 会排在链接库之前，因此需要暂时关闭 --as-needed，避免运行时库被丢弃
     if is_plat("linux") then
         add_requireconfs("**.mumps", {configs = {ldflags = "-Wl,--no-as-needed -lgfortran -Wl,--as-needed"}})
+        -- 系统 Lapack 的 fetch 信息可能缺少 linkdirs，导致 coin-or-ipopt 安装失败，故强制从源码构建 Lapack
+        add_requireconfs("**.lapack", {system = false})
     end
 end
 
@@ -93,6 +95,14 @@ elseif is_plat("macosx") then
     add_cxflags("-pthread")
     add_syslinks("pthread")
 end
+
+-- xmake-repo 的 tbb 包默认还会链接 tbbmalloc_proxy
+-- 并发 fork 时继承的 TBB 分配器锁可能让子进程死锁，这里只链接 TBB 本体
+add_packages("tbb", {links = is_mode("debug") and "tbb_debug" or "tbb"})
+add_packages("boost")
+add_packages("eigen")
+add_packages("nlopt")
+add_packages("coin-or-ipopt")
 
 target("pagmo2")
     set_kind("$(kind)")
@@ -121,11 +131,6 @@ target("pagmo2")
     add_headerfiles("$(builddir)/include/(**.hpp)")
     add_includedirs("include", {public = true})
     add_includedirs("$(builddir)/include", {public = true})
-    add_packages("tbb")
-    add_packages("boost", {public = true})
-    add_packages("eigen", {public = true})
-    add_packages("nlopt", {public = true})
-    add_packages("coin-or-ipopt", {public = true})
 
     set_configdir("$(builddir)/include/pagmo")
     add_configfiles("config.xmake.hpp.in", {filename = "config.hpp"})
@@ -149,10 +154,7 @@ if has_config("build_tests") then
                 set_default(false)
                 add_files(testfile)
                 add_deps("pagmo2")
-                add_packages("boost", "tbb")
-                add_packages("eigen")
-                add_packages("nlopt")
-                add_packages("coin-or-ipopt")
+
                 if name == "hypervolume" then
                     -- 该测试会相对于 tests 目录读取数据文件
                     add_tests("default", { group = "unit", rundir = path.join(os.scriptdir(), "tests") })
@@ -172,7 +174,6 @@ if has_config("build_tutorials") then
             set_default(false)
             add_files(tutorialfile)
             add_deps("pagmo2")
-            add_packages("boost")
             add_tests("default", {group = "tutorials"})
         target_end()
     end
@@ -186,7 +187,6 @@ if has_config("build_benchmarks") then
             set_default(false)
             add_files(benchmarkfile)
             add_deps("pagmo2")
-            add_packages("boost")
         target_end()
     end
 end
