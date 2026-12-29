@@ -1,0 +1,56 @@
+name: 测试
+
+permissions:
+  contents: read
+
+on:
+  push:
+    branches:
+      - '**'
+  pull_request:
+    paths-ignore:
+      - '**/*.md'
+  workflow_dispatch:  # 手动触发，便于不推分支也能验证构建
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        target:
+          - { plat: windows, arch: x64,    runner: windows-2022 }
+          - { plat: linux,   arch: x86_64, runner: ubuntu-22.04 }
+          - { plat: linux,   arch: arm64,  runner: ubuntu-22.04-arm }
+    runs-on: ${{ matrix.target.runner }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+
+      - uses: ./.github/actions/setup-xmake
+        with:
+          os: ${{ matrix.target.runner }}
+          plat: ${{ matrix.target.plat }}
+          arch: ${{ matrix.target.arch }}
+          mode: release
+
+      - name: 配置项目
+        run: >-
+          xmake f -cy
+          -p ${{ matrix.target.plat }}
+          -a ${{ matrix.target.arch }}
+          -m release
+          --build_tests=y
+          --build_tutorials=y
+          --with_eigen3=y
+          --with_nlopt=y
+          --with_ipopt=y
+
+      - name: 显示配置
+        run: xmake show
+
+      - name: 编译
+        run: xmake -y
+
+      - name: 测试
+        run: xmake test

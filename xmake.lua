@@ -70,7 +70,7 @@ end
 if has_config("with_nlopt") then
     add_requires("nlopt")
 end
-if has_config("with_ipopt") then
+if has_config("with_ipopt") and not is_plat("windows") then
     add_requires("coin-or-ipopt")
 end
 
