@@ -1,4 +1,4 @@
--- XMake build script for pagmo2.
+-- pagmo2 的 XMake 构建脚本
 option("build_tests")
     set_default(false)
     set_showmenu(true)
@@ -72,6 +72,11 @@ if has_config("with_nlopt") then
 end
 if has_config("with_ipopt") and not is_plat("windows") then
     add_requires("coin-or-ipopt")
+    -- xmake-repo 的 mumps 包自检会链接静态 Fortran MUMPS 库，但没有链接gfortran 运行时
+    -- 包自检的 ldflags 会排在链接库之前，因此需要暂时关闭 --as-needed，避免运行时库被丢弃
+    if is_plat("linux") then
+        add_requireconfs("**.mumps", {configs = {ldflags = "-Wl,--no-as-needed -lgfortran -Wl,--as-needed"}})
+    end
 end
 
 add_cxflags("-fno-assume-unique-vtables")
@@ -149,7 +154,7 @@ if has_config("build_tests") then
                 add_packages("nlopt")
                 add_packages("coin-or-ipopt")
                 if name == "hypervolume" then
-                    -- This test reads its data files relative to the tests directory.
+                    -- 该测试会相对于 tests 目录读取数据文件
                     add_tests("default", { group = "unit", rundir = path.join(os.scriptdir(), "tests") })
                 else
                     add_tests("default", {group = "unit"})
