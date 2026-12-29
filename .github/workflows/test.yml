@@ -53,4 +53,4 @@ jobs:
         run: xmake -y
 
       - name: 测试
-        run: xmake test --output-on-failure
+        run: xmake test -j1 --output-on-failure
