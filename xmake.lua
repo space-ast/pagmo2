@@ -76,6 +76,9 @@ if has_config("with_ipopt") and not is_plat("windows") then
     -- 包自检的 ldflags 会排在链接库之前，因此需要暂时关闭 --as-needed，避免运行时库被丢弃
     if is_plat("linux") then
         add_requireconfs("**.mumps", {configs = {ldflags = "-Wl,--no-as-needed -lgfortran -Wl,--as-needed"}})
+        -- 系统 Lapack 的 fetch 信息可能缺少 linkdirs，导致 coin-or-ipopt 安装失败；
+        -- 这里强制从源码构建 Lapack。
+        add_requireconfs("**.lapack", {system = false})
     end
 end
 
