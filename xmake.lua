@@ -97,6 +97,10 @@ elseif is_plat("macosx") then
     add_syslinks("pthread")
 end
 
+-- xmake-repo 的 tbb 包默认还会链接 tbbmalloc_proxy。并发 fork 时继承的
+-- TBB 分配器锁可能让子进程死锁，这里只链接 TBB 本体（与 CMake 保持一致）。
+local tbb_links = is_mode("debug") and "tbb_debug" or "tbb"
+
 target("pagmo2")
     set_kind("$(kind)")
     add_files("src/**.cpp|**/cmaes.cpp|**/xnes.cpp|**/nlopt.cpp|**/ipopt.cpp|**/fork_island.cpp")
@@ -124,7 +128,7 @@ target("pagmo2")
     add_headerfiles("$(builddir)/include/(**.hpp)")
     add_includedirs("include", {public = true})
     add_includedirs("$(builddir)/include", {public = true})
-    add_packages("tbb")
+    add_packages("tbb", {links = tbb_links})
     add_packages("boost", {public = true})
     add_packages("eigen", {public = true})
     add_packages("nlopt", {public = true})
@@ -152,7 +156,8 @@ if has_config("build_tests") then
                 set_default(false)
                 add_files(testfile)
                 add_deps("pagmo2")
-                add_packages("boost", "tbb")
+                add_packages("boost")
+                add_packages("tbb", {links = tbb_links})
                 add_packages("eigen")
                 add_packages("nlopt")
                 add_packages("coin-or-ipopt")
